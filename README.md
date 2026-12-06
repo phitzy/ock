@@ -108,10 +108,20 @@ Each signature carries a `prior` (0–1): how common the format is in practice. 
 score = prior × fit × context_weight
 ```
 
-- `fit` is 1.0 for a full match and lower for partial matches, such as uppercase hex where lowercase is the norm.
-- `context_weight` is 1.0 by default, raised or lowered by `--context`.
+- `fit` is 1.0 for a clean match, and 0.5 for hex that mixes upper and lower case (real digests use one case throughout).
+- `context_weight` is 1.0 by default. With `--context`, formats common in that context get ×1.5, and formats tied only to other contexts get ×0.75. Formats with no listed contexts stay at 1.0.
 
-Scores map to the labels `high`, `medium` and `low` in table output, and are given as raw numbers in JSON.
+Ties go to the higher `prior`, then the lower mode number, so output order is deterministic.
+
+Scores rank candidates against each other; they are not probabilities, and a context boost can push one above 1.0. They map to the labels `high` (≥ 0.75), `medium` (≥ 0.4) and `low` in table output, and are given as raw numbers in JSON. All constants live in `ranking.py`.
+
+Example (`8743b52063cd84097a65d1633f5c74f5`):
+
+| Mode | No context | `--context windows` |
+|---|---|---|
+| 0 MD5 | 0.90 high | 0.675 medium |
+| 1000 NTLM | 0.80 high | **1.20 high** (first) |
+| 900 MD4 | 0.20 low | 0.20 low |
 
 ---
 
